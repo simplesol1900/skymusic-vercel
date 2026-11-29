@@ -1,0 +1,15 @@
+{
+  "title": "Sky Music & Emerald Label",
+  "description": "Sky Music & Emerald Label provides professional music production, audio engineering, entertainment, equipment, training and event production services in Nigeria.",
+  "language": "en",
+  "icons": {
+    "icon": "/favicon.png"
+  },
+  "robots": {
+    "index": true
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

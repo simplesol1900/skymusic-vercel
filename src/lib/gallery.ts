@@ -1,0 +1,22 @@
+import { unstable_cache } from 'next/cache'
+import { getPayloadClient } from '@/lib/payload'
+
+export const getGalleryEntries = unstable_cache(
+  async () => {
+    const payload = await getPayloadClient()
+    const result = await payload.find({
+      collection: 'gallery-entries',
+      depth: 1,
+      limit: 100,
+      overrideAccess: false,
+      sort: '_order',
+    })
+
+    return result.docs
+  },
+  ['gallery-entries'],
+  {
+    revalidate: false,
+    tags: ['gallery'],
+  },
+)
