@@ -14,7 +14,7 @@ export const getGalleryEntries = unstable_cache(
 
     return result.docs
   },
-  ['gallery-entries'],
+  ['gallery-entries-v2'],
   {
     revalidate: false,
     tags: ['gallery'],

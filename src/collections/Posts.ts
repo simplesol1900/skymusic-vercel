@@ -15,10 +15,10 @@ const setPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
 
 const refreshPostAfterChange: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
   if (!req.context.disableRevalidate) {
-    revalidateTag('blog-posts', 'max')
-    if (doc.slug) revalidateTag(`blog-post:${doc.slug}`, 'max')
+    revalidateTag('blog-posts', { expire: 0 })
+    if (doc.slug) revalidateTag(`blog-post:${doc.slug}`, { expire: 0 })
     if (previousDoc?.slug && previousDoc.slug !== doc.slug) {
-      revalidateTag(`blog-post:${previousDoc.slug}`, 'max')
+      revalidateTag(`blog-post:${previousDoc.slug}`, { expire: 0 })
     }
   }
   return doc
@@ -26,8 +26,8 @@ const refreshPostAfterChange: CollectionAfterChangeHook = ({ doc, previousDoc, r
 
 const refreshPostAfterDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
   if (!req.context.disableRevalidate) {
-    revalidateTag('blog-posts', 'max')
-    if (doc?.slug) revalidateTag(`blog-post:${doc.slug}`, 'max')
+    revalidateTag('blog-posts', { expire: 0 })
+    if (doc?.slug) revalidateTag(`blog-post:${doc.slug}`, { expire: 0 })
   }
   return doc
 }

@@ -7,14 +7,14 @@ import type {
 
 const refreshGalleryAfterChange: CollectionAfterChangeHook = ({ doc, req }) => {
   if (!req.context.disableRevalidate) {
-    revalidateTag('gallery', 'max')
+    revalidateTag('gallery', { expire: 0 })
   }
   return doc
 }
 
 const refreshGalleryAfterDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
   if (!req.context.disableRevalidate) {
-    revalidateTag('gallery', 'max')
+    revalidateTag('gallery', { expire: 0 })
   }
   return doc
 }

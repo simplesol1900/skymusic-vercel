@@ -14,7 +14,7 @@ export const getBlogPosts = unstable_cache(
 
     return result.docs
   },
-  ['blog-posts'],
+  ['blog-posts-v2'],
   {
     revalidate: false,
     tags: ['blog-posts'],
@@ -22,7 +22,7 @@ export const getBlogPosts = unstable_cache(
 )
 
 export async function getBlogPost(slug: string) {
-  return unstable_cache(() => findBySlug('posts', slug, { depth: 1 }), ['blog-post', slug], {
+  return unstable_cache(() => findBySlug('posts', slug, { depth: 1 }), ['blog-post-v2', slug], {
     revalidate: false,
     tags: ['blog-posts', `blog-post:${slug}`],
   })()

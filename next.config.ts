@@ -57,6 +57,9 @@ const nextConfig: NextConfig = {
     // at the local dev server. Allow only that exact platform-provisioned host.
     serverActions: {
       allowedOrigins: makePublicPreviewOrigin ? [makePublicPreviewOrigin] : [],
+      // Staff uploads are validated to 10 MiB in the action. Leave enough room
+      // for multipart form fields so valid images reach that validation.
+      bodySizeLimit: '12mb',
     },
   },
   env: {

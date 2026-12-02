@@ -1,8 +1,14 @@
 'use server'
 
+import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { staffAuth } from '@/lib/app-auth'
 import { getPayloadClient } from '@/lib/payload'
+
+export type DeleteActionState = {
+  status: 'idle' | 'success' | 'error'
+  message: string
+}
 
 const text = (formData: FormData, key: string, max = 5000) => {
   const value = formData.get(key)
@@ -17,6 +23,52 @@ const slugify = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
+
+const documentID = (formData: FormData) => {
+  const value = formData.get('id')
+  if (typeof value !== 'string') return null
+  const cleaned = value.trim()
+  return cleaned && cleaned.length <= 100 && /^[a-zA-Z0-9_-]+$/.test(cleaned) ? cleaned : null
+}
+
+const relationshipID = (value: unknown) => {
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object' && 'id' in value) {
+    const id = value.id
+    return typeof id === 'string' ? id : null
+  }
+  return null
+}
+
+const removeMediaWhenUnused = async (
+  mediaID: string,
+  user: NonNullable<Awaited<ReturnType<typeof staffAuth.currentUser>>>,
+) => {
+  const payload = await getPayloadClient()
+  const [galleryReferences, postReferences] = await Promise.all([
+    payload.count({
+      collection: 'gallery-entries',
+      overrideAccess: false,
+      user,
+      where: { image: { equals: mediaID } },
+    }),
+    payload.count({
+      collection: 'posts',
+      overrideAccess: false,
+      user,
+      where: { featuredImage: { equals: mediaID } },
+    }),
+  ])
+
+  if (galleryReferences.totalDocs === 0 && postReferences.totalDocs === 0) {
+    await payload.delete({
+      collection: 'media',
+      id: mediaID,
+      overrideAccess: false,
+      user,
+    })
+  }
+}
 
 const uploadFile = async (
   formData: FormData,
@@ -100,6 +152,7 @@ export async function createGalleryImage(formData: FormData) {
       image: media.id,
     },
   })
+  updateTag('gallery')
   redirect('/staff?success=Gallery+image+published')
 }
 
@@ -111,7 +164,7 @@ export async function createBlogPost(formData: FormData) {
   const title = text(formData, 'title', 180)
   const payload = await getPayloadClient()
 
-  await payload.create({
+  const post = await payload.create({
     collection: 'posts',
     draft: false,
     overrideAccess: false,
@@ -153,5 +206,95 @@ export async function createBlogPost(formData: FormData) {
       },
     },
   })
+  updateTag('blog-posts')
+  updateTag(`blog-post:${post.slug}`)
   redirect('/staff?success=Blog+post+published')
+}
+
+export async function deleteGalleryImage(
+  _state: DeleteActionState,
+  formData: FormData,
+): Promise<DeleteActionState> {
+  const user = await staffAuth.currentUser()
+  if (!user) return { status: 'error', message: 'Your session expired. Sign in again.' }
+
+  const id = documentID(formData)
+  if (!id) return { status: 'error', message: 'The gallery image could not be identified.' }
+
+  try {
+    const payload = await getPayloadClient()
+    const entry = await payload.findByID({
+      collection: 'gallery-entries',
+      id,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    })
+    const mediaID = relationshipID(entry.image)
+
+    await payload.delete({
+      collection: 'gallery-entries',
+      id,
+      overrideAccess: false,
+      user,
+    })
+    updateTag('gallery')
+
+    if (mediaID) {
+      try {
+        await removeMediaWhenUnused(mediaID, user)
+      } catch {
+        // The public record is deleted even if a shared or unavailable upload is retained.
+      }
+    }
+
+    return { status: 'success', message: 'Gallery image deleted.' }
+  } catch {
+    return { status: 'error', message: 'Unable to delete this gallery image.' }
+  }
+}
+
+export async function deleteBlogPost(
+  _state: DeleteActionState,
+  formData: FormData,
+): Promise<DeleteActionState> {
+  const user = await staffAuth.currentUser()
+  if (!user) return { status: 'error', message: 'Your session expired. Sign in again.' }
+
+  const id = documentID(formData)
+  if (!id) return { status: 'error', message: 'The blog post could not be identified.' }
+
+  try {
+    const payload = await getPayloadClient()
+    const post = await payload.findByID({
+      collection: 'posts',
+      id,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    })
+    const mediaID = relationshipID(post.featuredImage)
+    const slug = post.slug
+
+    await payload.delete({
+      collection: 'posts',
+      id,
+      overrideAccess: false,
+      user,
+    })
+    updateTag('blog-posts')
+    if (slug) updateTag(`blog-post:${slug}`)
+
+    if (mediaID) {
+      try {
+        await removeMediaWhenUnused(mediaID, user)
+      } catch {
+        // The public record is deleted even if a shared or unavailable upload is retained.
+      }
+    }
+
+    return { status: 'success', message: 'Blog post deleted.' }
+  } catch {
+    return { status: 'error', message: 'Unable to delete this blog post.' }
+  }
 }

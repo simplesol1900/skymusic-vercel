@@ -27,8 +27,8 @@ export const Media: CollectionConfig = {
     afterChange: [
       ({ doc, req }) => {
         if (!req.context.disableRevalidate) {
-          revalidateTag('gallery', 'max')
-          revalidateTag('blog-posts', 'max')
+          revalidateTag('gallery', { expire: 0 })
+          revalidateTag('blog-posts', { expire: 0 })
         }
         return doc
       },
@@ -36,8 +36,8 @@ export const Media: CollectionConfig = {
     afterDelete: [
       ({ doc, req }) => {
         if (!req.context.disableRevalidate) {
-          revalidateTag('gallery', 'max')
-          revalidateTag('blog-posts', 'max')
+          revalidateTag('gallery', { expire: 0 })
+          revalidateTag('blog-posts', { expire: 0 })
         }
         return doc
       },
