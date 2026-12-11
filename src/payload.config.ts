@@ -2,7 +2,7 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import * as blobStoragePkg from '@payloadcms/storage-vercel-blob'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
@@ -17,22 +17,15 @@ import { StaffUsers } from './collections/StaffUsers'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const vercelBlobStorage: any =
-  (blobStoragePkg as any).vercelBlobStorage ||
-  (blobStoragePkg as any).default?.vercelBlobStorage ||
-  (blobStoragePkg as any).default
-
-const plugins =
+const blobPlugin =
   process.env.BLOB_READ_WRITE_TOKEN && typeof vercelBlobStorage === 'function'
-    ? [
-        vercelBlobStorage({
-          collections: {
-            media: true,
-          },
-          token: process.env.BLOB_READ_WRITE_TOKEN,
-        }),
-      ]
-    : []
+    ? vercelBlobStorage({
+        collections: {
+          media: true,
+        },
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+      })
+    : null
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
@@ -71,5 +64,5 @@ export default buildConfig({
     fallback: true,
     defaultLocale: 'en',
   },
-  plugins,
+  plugins: typeof blobPlugin === 'function' ? [blobPlugin] : [],
 })
