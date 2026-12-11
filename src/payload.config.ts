@@ -5,7 +5,6 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { fileURLToPath } from 'url'
-import sharp from 'sharp'
 import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
@@ -36,7 +35,6 @@ export default buildConfig({
     push: true,
   }),
   editor: lexicalEditor({}),
-  sharp,
   admin: {
     user: Admins.slug,
     constrainWidth: true,
