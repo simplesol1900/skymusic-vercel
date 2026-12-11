@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     root: path.resolve(dirname),
   },
   images: {
+    unoptimized: true,
+    disableStaticImages: true,
     remotePatterns: [
       {
         protocol: 'https',
@@ -48,4 +50,3 @@ const nextConfig: NextConfig = {
 }
 
 export default withPayload(nextConfig, { devBundleServerPackages: false })
-
