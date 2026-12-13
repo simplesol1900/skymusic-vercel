@@ -18,6 +18,9 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 const blobStoreId = process.env.BLOB_READ_WRITE_TOKEN?.split('_')[3] || ''
+const blobBaseUrl = blobStoreId
+  ? `https://${blobStoreId}.public.blob.vercel-storage.com`
+  : ''
 
 const vercelBlobAdapter = () => ({
   name: 'vercel-blob',
@@ -32,11 +35,11 @@ const vercelBlobAdapter = () => ({
     file.filename = path.posix.basename(new URL(blob.url).pathname)
     return { url: blob.url }
   },
-  async handleDelete({ doc, filename: fileToDelete }: { doc: any; filename: string }) {
+  async deleteFile({ doc, filename: fileToDelete }: { doc: any; filename: string }) {
     if (doc?.url) {
       await del(doc.url, { token: process.env.BLOB_READ_WRITE_TOKEN }).catch(() => {})
-    } else if (fileToDelete && blobStoreId) {
-      await del(`https://${blobStoreId}about:sanitized{fileToDelete}`, {
+    } else if (fileToDelete && blobBaseUrl) {
+      await del(`${blobBaseUrl}/${fileToDelete}`, {
         token: process.env.BLOB_READ_WRITE_TOKEN,
       }).catch(() => {})
     }
@@ -90,7 +93,7 @@ export default buildConfig({
           disableLocalStorage: true,
           generateFileURL: ({ filename: f, prefix = '' }: { filename: string; prefix?: string }) => {
             const key = path.posix.join(prefix, f)
-            return `https://${blobStoreId}about:sanitized{key}`
+            return blobBaseUrl ? `${blobBaseUrl}/${key}` : `/${key}`
           },
         },
       },
