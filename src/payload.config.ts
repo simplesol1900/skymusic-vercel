@@ -1,4 +1,5 @@
 import path from 'path'
+import fs from 'fs'
 import { buildConfig } from 'payload'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -26,12 +27,22 @@ const vercelBlobAdapter = () => ({
   name: 'vercel-blob',
   async handleUpload({ file, prefix = '' }: { file: any; prefix?: string }) {
     const key = path.posix.join(prefix, file.filename)
-    const blob = await put(key, file.buffer, {
+    const body =
+      file.data ||
+      file.buffer ||
+      (file.tempFilePath ? fs.readFileSync(file.tempFilePath) : null)
+
+    if (!body) {
+      throw new Error('No file buffer/data provided to handleUpload')
+    }
+
+    const blob = await put(key, body, {
       access: 'public',
       contentType: file.mimeType,
       token: process.env.BLOB_READ_WRITE_TOKEN,
       addRandomSuffix: true,
     })
+
     file.filename = path.posix.basename(new URL(blob.url).pathname)
     return { url: blob.url }
   },
@@ -100,4 +111,5 @@ export default buildConfig({
     }),
   ],
 })
+)
 
