@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic'
 import { redirect } from 'next/navigation'
 import { getPayloadClient } from '@/lib/payload'
 import { setupStaff } from '../actions'
