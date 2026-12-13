@@ -2,7 +2,8 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { cloudStoragePlugin } from '@payloadcms/plugin-cloud-storage'
+import { put, del } from '@vercel/blob'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { fileURLToPath } from 'url'
 import { Admins } from './collections/Admins'
@@ -16,15 +17,34 @@ import { StaffUsers } from './collections/StaffUsers'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const blobPlugin =
-  process.env.BLOB_READ_WRITE_TOKEN && typeof vercelBlobStorage === 'function'
-    ? vercelBlobStorage({
-        collections: {
-          media: true,
-        },
+const blobStoreId = process.env.BLOB_READ_WRITE_TOKEN?.split('_')[3] || ''
+
+const vercelBlobAdapter = () => ({
+  name: 'vercel-blob',
+  async handleUpload({ file, prefix = '' }: { file: any; prefix?: string }) {
+    const key = path.posix.join(prefix, file.filename)
+    const blob = await put(key, file.buffer, {
+      access: 'public',
+      contentType: file.mimeType,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      addRandomSuffix: true,
+    })
+    file.filename = path.posix.basename(new URL(blob.url).pathname)
+    return { url: blob.url }
+  },
+  async handleDelete({ doc, filename: fileToDelete }: { doc: any; filename: string }) {
+    if (doc?.url) {
+      await del(doc.url, { token: process.env.BLOB_READ_WRITE_TOKEN }).catch(() => {})
+    } else if (fileToDelete && blobStoreId) {
+      await del(`https://${blobStoreId}about:sanitized{fileToDelete}`, {
         token: process.env.BLOB_READ_WRITE_TOKEN,
-      })
-    : null
+      }).catch(() => {})
+    }
+  },
+  staticHandler() {
+    return new Response(null, { status: 404 })
+  },
+})
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
@@ -62,5 +82,18 @@ export default buildConfig({
     fallback: true,
     defaultLocale: 'en',
   },
-  plugins: typeof blobPlugin === 'function' ? [blobPlugin] : [],
+  plugins: [
+    cloudStoragePlugin({
+      collections: {
+        media: {
+          adapter: vercelBlobAdapter,
+          disableLocalStorage: true,
+          generateFileURL: ({ filename: f, prefix = '' }: { filename: string; prefix?: string }) => {
+            const key = path.posix.join(prefix, f)
+            return `https://${blobStoreId}about:sanitized{key}`
+          },
+        },
+      },
+    }),
+  ],
 })
