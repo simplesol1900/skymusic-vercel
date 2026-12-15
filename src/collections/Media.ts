@@ -1,6 +1,5 @@
 import type { CollectionConfig } from 'payload'
 import { revalidateTag } from 'next/cache'
-
 import { createFolderField, createTagField } from 'payload'
 
 export const Media: CollectionConfig = {
@@ -19,6 +18,23 @@ export const Media: CollectionConfig = {
       name: 'alt',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'url',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'filename',
+      type: 'text',
+    },
+    {
+      name: 'mimeType',
+      type: 'text',
+    },
+    {
+      name: 'filesize',
+      type: 'number',
     },
     createFolderField({ relationTo: 'folders' }),
     createTagField({ relationTo: 'tags' }),
@@ -43,12 +59,4 @@ export const Media: CollectionConfig = {
       },
     ],
   },
-  upload: {
-    disableLocalStorage: true,
-    modifyResponseHeaders: ({ headers }) => {
-      headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600')
-      return headers
-    },
-  },
-
 }
