@@ -23,7 +23,6 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   robots: makeSiteSettings.robots?.index === false ? { follow: false, index: false } : undefined,
-  icons: favicon ? { icon: favicon } : undefined,
   openGraph: {
     title,
     description,
