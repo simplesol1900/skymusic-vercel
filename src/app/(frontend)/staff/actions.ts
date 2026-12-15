@@ -1,5 +1,5 @@
 'use server'
-
+import { put } from '@vercel/blob'
 import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { staffAuth } from '@/lib/app-auth'
@@ -80,17 +80,25 @@ const uploadFile = async (
   }
   if (image.size > 10 * 1024 * 1024) throw new Error('Image must be under 10MB')
 
+  const safeName = (image.name || 'upload.jpg').replace(/[^a-zA-Z0-9._-]/g, '-')
+  const blob = await put(safeName, Buffer.from(await image.arrayBuffer()), {
+    access: 'public',
+    contentType: image.type,
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    addRandomSuffix: true,
+  })
+
   const payload = await getPayloadClient()
   return payload.create({
     collection: 'media',
     overrideAccess: false,
     user,
-    data: { alt: text(formData, 'alt', 180) },
-    file: {
-      data: Buffer.from(await image.arrayBuffer()),
-      mimetype: image.type,
-      name: image.name,
-      size: image.size,
+    data: {
+      alt: text(formData, 'alt', 180),
+      url: blob.url,
+      filename: safeName,
+      mimeType: image.type,
+      filesize: image.size,
     },
   })
 }
